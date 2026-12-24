@@ -4,8 +4,11 @@ import socket
 import ctypes
 from config import load_config
 
+PIVOT_ROOT = 155  # x86-64
 MS_REC = 16384
 MS_PRIVATE = 262144
+MS_BIND = 4096
+MNT_DETACH = 2
 libc = ctypes.CDLL("libc.so.6", use_errno=True)
 
 config = load_config()
@@ -33,17 +36,33 @@ def run():
         # Set the hostname
         socket.sethostname(config.hostname)
 
-        # Make the Ubuntu filesystem the root directory
-        os.chroot(config.rootfs)
+        rootfs = os.fsencode(os.path.abspath(config.rootfs))
+        oldroot = os.path.join(config.rootfs, ".oldroot")
 
-        # Move inside the new root
+        # Bind-mount the rootfs onto itself so pivot_root has a mount point
+        libc.mount(rootfs, rootfs, None, MS_BIND | MS_REC, None)
+
+        # Parking spot for the old root
+        os.makedirs(oldroot, exist_ok=True)
+
+        # Swap roots: rootfs becomes /, host root moves under .oldroot
+        libc.syscall(PIVOT_ROOT, rootfs, os.fsencode(os.path.abspath(oldroot)))
+
+        # Move into the new root
+        os.chdir("/")
+
+        # Detach the host filesystem and remove its parking directory
+        libc.umount2(b"/.oldroot", MNT_DETACH)
+        os.rmdir("/.oldroot")
+
+        # Move inside the configured working directory
         os.chdir(config.cwd)
 
         # Mount a fresh /proc so tools like ps only see the processes in our PID namespace.
         res = libc.mount(b"proc", b"/proc", b"proc", 0, None)
         if res == -1:
             print("Error mounting proc:", os.strerror(ctypes.get_errno()), file=sys.stderr)
-            sys.exit(1)
+            os._exit(1)
 
         try:
             # Replace this Python process with the command
