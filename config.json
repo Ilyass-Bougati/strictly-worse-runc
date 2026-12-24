@@ -1,0 +1,17 @@
+{
+    "hostname": "py-container",
+    "rootfs": "fs",
+    "cwd": "/",
+    "command": ["/bin/bash"],
+    "env": {
+        "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "HOME": "/root",
+        "TERM": "xterm"
+    },
+    "cgroup": {
+        "memory.max": "10485760",
+        "memory.swap.max": "0",
+        "pids.max": "20",
+        "cpu.max": "50000 100000"
+    }
+}
