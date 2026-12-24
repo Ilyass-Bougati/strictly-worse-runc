@@ -32,7 +32,18 @@ def run():
         if res == -1:
             print("Error mounting proc:", os.strerror(ctypes.get_errno()))
             exit(1)
-        os.execv("/bin/bash", ["/bin/bash"])
+
+        command = sys.argv[1:] or settings.entrypoint
+        env = {
+            "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "HOME": "/root",
+            "TERM": os.environ.get("TERM", "xterm"),
+        }
+        try:
+            os.execvpe(command[0], command, env)
+        except OSError as e:
+            print(f"{command[0]}: {e.strerror}", file=sys.stderr)
+            os._exit(127)
     else:
         Path(f"{settings.process_cgroup_dir}/cgroup.procs").write_text(str(pid))
         (pid, status) = os.waitpid(pid, 0)
@@ -43,5 +54,7 @@ def run():
 
 
 if __name__ == "__main__":
+    if os.geteuid() != 0:
+        sys.exit("container.py must be run as root")
     init_cgroup()
     run()

@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     cgroup_config: str = "cgroup.json"
     fs_root: str = "fs"
     fs_dir: str = "/"
+    entrypoint: list[str] = ["/bin/bash"]
 
     @property
     def process_cgroup_dir(self) -> str:
