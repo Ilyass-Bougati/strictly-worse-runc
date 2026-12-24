@@ -6,3 +6,9 @@ This is a simple Ubuntu container written in python following [Liz Rice's talk](
 wget https://cdimage.ubuntu.com/ubuntu-base/releases/24.04.5/release/ubuntu-base-24.04.3-base-amd64.tar.gz
 mkdir fs && tar -xzf ubuntu-base-24.04.3-base-amd64.tar.gz -C fs
 ```
+
+This script doesn't run unless you're a root user
+
+```bash
+sudo .venv/bin/python container.py
+```
